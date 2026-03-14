@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ZAPPER PRO BT</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg:        #0a0e14;
+    --bg2:       #111822;
+    --bg3:       #1a2433;
+    --accent:    #00d4ff;
+    --accent2:   #00ff9d;
+    --warn:      #ff6b35;
+    --text:      #c8d8e8;
+    --text2:     #6a8aaa;
+    --border:    #1e3048;
+    --radius:    8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .logo span { color: var(--accent2); }
+  .bt-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .bt-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--text2);
+    transition: background 0.3s;
+  }
+  .bt-dot.connected { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+  .bt-dot.connecting { background: var(--warn); animation: pulse 1s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* SCREENS */
+  .screen { display: none; padding: 16px; max-width: 480px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  /* CONNECT SCREEN */
+  .connect-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 24px;
+    text-align: center;
+    margin-top: 40px;
+  }
+  .connect-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    filter: drop-shadow(0 0 12px var(--accent));
+  }
+  .connect-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .connect-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 32px;
+    line-height: 1.5;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: var(--radius);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #33ddff; transform: translateY(-1px); }
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .btn-secondary:hover { background: rgba(0,212,255,0.1); }
+  .btn-success {
+    background: var(--accent2);
+    color: #000;
+  }
+  .btn-success:hover { background: #33ffb3; }
+  .btn-warn {
+    background: var(--warn);
+    color: #fff;
+  }
+  .btn-warn:hover { background: #ff8855; }
+  .btn-ghost {
+    background: var(--bg3);
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text2); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-sm { padding: 8px 16px; font-size: 13px; width: auto; margin-bottom: 0; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* MACRO LIST */
+  .macro-list { display: flex; flex-direction: column; gap: 6px; }
+  .macro-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .macro-item:hover { border-color: var(--accent); background: var(--bg3); }
+  .macro-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 28px;
+  }
+  .macro-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+  }
+  .macro-name.empty { color: var(--text2); font-weight: 400; font-style: italic; }
+  .macro-count {
+    font-size: 12px;
+    color: var(--text2);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .macro-arrow { color: var(--text2); font-size: 18px; }
+
+  /* EDITOR */
+  .editor-header {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .editor-label {
+    font-size: 11px;
+    color: var(--text2);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .editor-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .editor-input:focus { border-color: var(--accent); }
+
+  .freq-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+  .freq-row {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s;
+  }
+  .freq-row:hover { border-color: var(--accent); }
+  .freq-pos {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    min-width: 28px;
+  }
+  .freq-val {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .freq-val.empty { color: var(--text2); font-weight: 400; }
+  .freq-unit { font-size: 11px; color: var(--text2); }
+  .freq-edit-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text2);
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+  }
+  .freq-edit-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .editor-actions { display: flex; flex-direction: column; gap: 8px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 340px;
+  }
+  .modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .modal-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    color: var(--text);
+    width: 100%;
+    outline: none;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .modal-input:focus { border-color: var(--accent); }
+  .modal-hint { font-size: 12px; color: var(--text2); margin-bottom: 16px; text-align: center; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions .btn { margin-bottom: 0; }
+
+  /* SELECT */
+  .select-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    width: 100%;
+    outline: none;
+    margin-bottom: 16px;
+    appearance: none;
+  }
+  .select-input:focus { border-color: var(--accent); }
+
+  /* LOG */
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    max-height: 80px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+  }
+  .log-line { line-height: 1.6; }
+  .log-line.ok { color: var(--accent2); }
+  .log-line.err { color: var(--warn); }
+  .log-line.info { color: var(--accent); }
+
+  /* BACKUP */
+  .backup-area {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    width: 100%;
+    min-height: 120px;
+    outline: none;
+    resize: vertical;
+    margin-bottom: 12px;
+  }
+
+  /* NAV BOTTOM */
+  .nav-bottom {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 12px 8px;
+    background: none;
+    border: none;
+    color: var(--text2);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: color 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .nav-btn .nav-icon { font-size: 18px; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn:hover { color: var(--text); }
+
+  .pb-nav { padding-bottom: 64px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 80px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 300;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .mt8 { margin-top: 8px; }
+  .mt16 { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">ZAPPER <span>PRO</span></div>
+  <div class="bt-status">
+    <div class="bt-dot" id="btDot"></div>
+    <span id="btStatusText">Desconectado</span>
+  </div>
+</div>
+
+<!-- SCREEN: CONNECT -->
+<div class="screen active pb-nav" id="screenConnect">
+  <div class="connect-card">
+    <div class="connect-icon">📡</div>
+    <div class="connect-title">Conectar dispositivo</div>
+    <div class="connect-sub">Asegurate de tener el Bluetooth activado y el Zapper encendido.</div>
+    <button class="btn btn-primary" id="btnConnect" onclick="conectar()">🔍 Buscar dispositivos</button>
+    <button class="btn btn-ghost" id="btnDisconnect" onclick="desconectar()" style="display:none">Desconectar</button>
+  </div>
+  <div class="log-box mt16" id="connectLog">
+    <div class="log-line info">> Listo para conectar...</div>
+  </div>
+</div>
+
+<!-- SCREEN: MACROS LIST -->
+<div class="screen pb-nav" id="screenMacros">
+  <div class="section-title">Macros guardadas</div>
+  <div class="macro-list" id="macroList"></div>
+</div>
+
+<!-- SCREEN: EDITOR -->
+<div class="screen pb-nav" id="screenEditor">
+  <div class="editor-header">
+    <div class="editor-label">NOMBRE DE MACRO</div>
+    <input class="editor-input" id="editorName" type="text" maxlength="13" placeholder="Sin nombre" oninput="markDirty()">
+  </div>
+
+  <div class="section-title">Frecuencias (0-19)</div>
+  <div class="freq-list" id="freqList"></div>
+
+  <div class="editor-actions">
+    <button class="btn btn-secondary" onclick="leerDesdeZapper()">📥 Leer desde Zapper</button>
+    <button class="btn btn-success" onclick="guardarYEnviar()">📤 Guardar y enviar</button>
+    <button class="btn btn-primary" onclick="soloGuardar()">💾 Solo guardar</button>
+    <button class="btn btn-ghost" onclick="volverALista()">← Volver</button>
+  </div>
+</div>
+
+<!-- SCREEN: BACKUP -->
+<div class="screen pb-nav" id="screenBackup">
+  <div class="section-title">Exportar macros</div>
+  <button class="btn btn-secondary" onclick="exportar()">📄 Exportar como archivo</button>
+
+  <div class="section-title mt16">Importar macros</div>
+  <textarea class="backup-area" id="importArea" placeholder="Pegá aquí el texto de backup..."></textarea>
+  <button class="btn btn-warn" onclick="importar()">📂 Importar</button>
+</div>
+
+<!-- NAV BOTTOM -->
+<div class="nav-bottom">
+  <button class="nav-btn active" id="navConnect" onclick="showScreen('connect')">
+    <span class="nav-icon">📡</span>CONECTAR
+  </button>
+  <button class="nav-btn" id="navMacros" onclick="showScreen('macros')">
+    <span class="nav-icon">📋</span>MACROS
+  </button>
+  <button class="nav-btn" id="navBackup" onclick="showScreen('backup')">
+    <span class="nav-icon">💾</span>BACKUP
+  </button>
+</div>
+
+<!-- MODAL: EDITAR FRECUENCIA -->
+<div class="modal-overlay" id="modalFreq">
+  <div class="modal">
+    <div class="modal-title">Posición <span id="modalPos"></span></div>
+    <input class="modal-input" id="modalFreqInput" type="number" min="1" max="40000" placeholder="0">
+    <div class="modal-hint">Ingresá la frecuencia en Hz (1 - 40000)<br>Dejá en 0 para borrar</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarFreq()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ELEGIR LÍNEA -->
+<div class="modal-overlay" id="modalLinea">
+  <div class="modal">
+    <div class="modal-title" id="modalLineaTitle">Elegir línea</div>
+    <select class="select-input" id="modalLineaSelect">
+      <script>
+        for(let i=0;i<20;i++) document.write(`<option value="${i}">Línea ${i.toString().padStart(2,'0')}</option>`);
+      </script>
+    </select>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cerrarModalLinea()">Cancelar</button>
+      <button class="btn btn-primary" id="modalLineaOk" onclick="">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── ESTADO ───────────────────────────────────────────────────
+let btDevice = null;
+let btChar   = null;
+let btRxBuffer = '';
+let btConnected = false;
+
+let macros = [];         // array[20] de {nombre, freqs[20]}
+let currentMacro = -1;  // índice de macro en edición
+let editFreqPos  = -1;
+let isDirty = false;
+let modalLineaCallback = null;
+
+// ─── INIT ─────────────────────────────────────────────────────
+function init() {
+  // Cargar macros desde localStorage
+  const saved = localStorage.getItem('zapperMacros');
+  if (saved) {
+    macros = JSON.parse(saved);
+  } else {
+    macros = [];
+    for (let i = 0; i < 20; i++) {
+      macros.push({ nombre: '', freqs: new Array(20).fill(0) });
+    }
+    saveMacros();
+  }
+  renderMacroList();
+}
+
+function saveMacros() {
+  localStorage.setItem('zapperMacros', JSON.stringify(macros));
+}
+
+// ─── NAVEGACIÓN ───────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (name === 'connect') {
+    document.getElementById('screenConnect').classList.add('active');
+    document.getElementById('navConnect').classList.add('active');
+  } else if (name === 'macros') {
+    renderMacroList();
+    document.getElementById('screenMacros').classList.add('active');
+    document.getElementById('navMacros').classList.add('active');
+  } else if (name === 'editor') {
+    document.getElementById('screenEditor').classList.add('active');
+  } else if (name === 'backup') {
+    document.getElementById('screenBackup').classList.add('active');
+    document.getElementById('navBackup').classList.add('active');
+  }
+}
+
+// ─── BLUETOOTH ────────────────────────────────────────────────
+async function conectar() {
+  if (!navigator.bluetooth) {
+    logConnect('Web Bluetooth no soportado. Usá Chrome en Android.', 'err');
+    return;
+  }
+  try {
+    logConnect('Buscando dispositivos...', 'info');
+    setBtState('connecting');
+    btDevice = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb']
+    });
+    logConnect(`Conectando a ${btDevice.name}...`, 'info');
+    const server  = await btDevice.gatt.connect();
+    const service = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
+    btChar = await service.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
+    await btChar.startNotifications();
+    btChar.addEventListener('characteristicvaluechanged', onBtData);
+    btDevice.addEventListener('gattserverdisconnected', onDisconnected);
+    setBtState('connected');
+    logConnect(`✓ Conectado a ${btDevice.name}`, 'ok');
+    document.getElementById('btnDisconnect').style.display = '';
+    showToast('Conectado ✓');
+  } catch(e) {
+    setBtState('disconnected');
+    logConnect('Error: ' + e.message, 'err');
+  }
+}
+
+function desconectar() {
+  if (btDevice && btDevice.gatt.connected) btDevice.gatt.disconnect();
+  onDisconnected();
+}
+
+function onDisconnected() {
+  setBtState('disconnected');
+  btConnected = false;
+  btChar = null;
+  document.getElementById('btnDisconnect').style.display = 'none';
+  logConnect('Desconectado', 'err');
+}
+
+function setBtState(state) {
+  const dot  = document.getElementById('btDot');
+  const text = document.getElementById('btStatusText');
+  dot.className = 'bt-dot';
+  if (state === 'connected') {
+    dot.classList.add('connected');
+    text.textContent = btDevice ? btDevice.name : 'Conectado';
+    btConnected = true;
+  } else if (state === 'connecting') {
+    dot.classList.add('connecting');
+    text.textContent = 'Conectando...';
+  } else {
+    text.textContent = 'Desconectado';
+    btConnected = false;
+  }
+}
+
+function onBtData(event) {
+  const decoder = new TextDecoder();
+  btRxBuffer += decoder.decode(event.target.value);
+  // procesar líneas completas
+  let lines = btRxBuffer.split('\n');
+  btRxBuffer = lines.pop(); // último fragmento incompleto
+  lines.forEach(l => processBtLine(l.trim()));
+}
+
+let rxLines = [];
+let rxResolve = null;
+let rxTimeout = null;
+
+function processBtLine(line) {
+  if (!line) return;
+  rxLines.push(line);
+  logConnect('← ' + line, 'ok');
+  if (rxResolve) {
+    clearTimeout(rxTimeout);
+    rxTimeout = setTimeout(() => {
+      const r = rxResolve;
+      rxResolve = null;
+      r(rxLines.splice(0));
+    }, 300);
+  }
+}
+
+async function btSend(cmd) {
+  if (!btChar) { showToast('Sin conexión BT'); return null; }
+  const encoder = new TextEncoder();
+  await btChar.writeValue(encoder.encode(cmd + '\n'));
+  logConnect('→ ' + cmd, 'info');
+}
+
+async function btQuery(cmd, waitMs = 2000) {
+  rxLines = [];
+  btSend(cmd);
+  return new Promise(resolve => {
+    rxResolve = resolve;
+    rxTimeout = setTimeout(() => {
+      rxResolve = null;
+      resolve(rxLines.splice(0));
+    }, waitMs);
+  });
+}
+
+// ─── LOG ──────────────────────────────────────────────────────
+function logConnect(msg, type='') {
+  const box = document.getElementById('connectLog');
+  const div = document.createElement('div');
+  div.className = 'log-line ' + type;
+  div.textContent = msg;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ─── MACRO LIST ───────────────────────────────────────────────
+function renderMacroList() {
+  const list = document.getElementById('macroList');
+  list.innerHTML = '';
+  macros.forEach((m, i) => {
+    const count = m.freqs.filter(f => f > 0).length;
+    const item = document.createElement('div');
+    item.className = 'macro-item';
+    item.innerHTML = `
+      <span class="macro-num">${i.toString().padStart(2,'0')}</span>
+      <span class="macro-name ${m.nombre ? '' : 'empty'}">${m.nombre || '(vacía)'}</span>
+      <span class="macro-count">${count > 0 ? count + ' freq' : ''}</span>
+      <span class="macro-arrow">›</span>
+    `;
+    item.onclick = () => abrirEditor(i);
+    list.appendChild(item);
+  });
+}
+
+// ─── EDITOR ───────────────────────────────────────────────────
+function abrirEditor(idx) {
+  currentMacro = idx;
+  isDirty = false;
+  const m = macros[idx];
+  document.getElementById('editorName').value = m.nombre;
+  renderFreqList();
+  showScreen('editor');
+}
+
+function renderFreqList() {
+  const m = macros[currentMacro];
+  const list = document.getElementById('freqList');
+  list.innerHTML = '';
+  m.freqs.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'freq-row';
+    row.innerHTML = `
+      <span class="freq-pos">${i.toString().padStart(2,'0')}</span>
+      <span class="freq-val ${f > 0 ? '' : 'empty'}" id="fval${i}">${f > 0 ? f : '—'}</span>
+      <span class="freq-unit">${f > 0 ? 'Hz' : ''}</span>
+      <button class="freq-edit-btn" onclick="abrirModalFreq(${i})">editar</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function markDirty() { isDirty = true; }
+
+function volverALista() {
+  if (isDirty) {
+    if (!confirm('Hay cambios sin guardar. ¿Salir igualmente?')) return;
+  }
+  showScreen('macros');
+}
+
+// ─── MODAL FRECUENCIA ─────────────────────────────────────────
+function abrirModalFreq(pos) {
+  editFreqPos = pos;
+  const f = macros[currentMacro].freqs[pos];
+  document.getElementById('modalPos').textContent = pos.toString().padStart(2,'0');
+  document.getElementById('modalFreqInput').value = f > 0 ? f : '';
+  document.getElementById('modalFreq').classList.add('active');
+  setTimeout(() => document.getElementById('modalFreqInput').focus(), 100);
+}
+
+function cerrarModal() {
+  document.getElementById('modalFreq').classList.remove('active');
+}
+
+function confirmarFreq() {
+  const val = parseInt(document.getElementById('modalFreqInput').value) || 0;
+  macros[currentMacro].freqs[editFreqPos] = val;
+  cerrarModal();
+  renderFreqList();
+  markDirty();
+}
+
+// ─── MODAL LÍNEA ──────────────────────────────────────────────
+function abrirModalLinea(titulo, callback) {
+  document.getElementById('modalLineaTitle').textContent = titulo;
+  document.getElementById('modalLinea').classList.add('active');
+  modalLineaCallback = callback;
+  document.getElementById('modalLineaOk').onclick = () => {
+    const linea = parseInt(document.getElementById('modalLineaSelect').value);
+    cerrarModalLinea();
+    callback(linea);
+  };
+}
+
+function cerrarModalLinea() {
+  document.getElementById('modalLinea').classList.remove('active');
+}
+
+// ─── LEER DESDE ZAPPER ────────────────────────────────────────
+async function leerDesdeZapper() {
+  if (!btConnected) { showToast('Conectá el Zapper primero'); return; }
+  abrirModalLinea('Leer desde línea del Zapper', async (linea) => {
+    showToast('Leyendo línea ' + linea + '...');
+    const lines = await btQuery('LISTLINE ' + linea, 3000);
+    // Parsear respuesta: "L0 M0 = 1500 Hz (nombre)"
+    const freqs = new Array(20).fill(0);
+    lines.forEach(l => {
+      const m = l.match(/M(\d+)\s*=\s*(\d+)/);
+      if (m) {
+        const pos = parseInt(m[1]);
+        const f   = parseInt(m[2]);
+        if (pos >= 0 && pos < 20) freqs[pos] = f;
+      }
+    });
+    macros[currentMacro].freqs = freqs;
+    // Leer nombre de línea
+    const nameLines = await btQuery('LISTLINES', 2000);
+    nameLines.forEach(l => {
+      const m = l.match(new RegExp(`^${linea}[:\\-\\s]+(.+)`));
+      if (m) macros[currentMacro].nombre = m[1].trim().substring(0,13);
+    });
+    document.getElementById('editorName').value = macros[currentMacro].nombre;
+    renderFreqList();
+    markDirty();
+    showToast('Leído ✓');
+  });
+}
+
+// ─── GUARDAR Y ENVIAR ─────────────────────────────────────────
+async function guardarYEnviar() {
+  soloGuardar();
+  if (!btConnected) { showToast('Guardado. Conectá el Zapper para enviar.'); return; }
+  abrirModalLinea('Enviar a línea del Zapper', async (linea) => {
+    const m = macros[currentMacro];
+    showToast('Enviando...');
+    // Enviar nombre de línea
+    await btSend(`WRITELINE ${linea} ${m.nombre}`);
+    await sleep(200);
+    // Enviar frecuencias
+    for (let i = 0; i < 20; i++) {
+      await btSend(`WRITEMEM ${linea} ${i} ${m.freqs[i]}`);
+      await sleep(150);
+    }
+    showToast('Enviado a línea ' + linea + ' ✓');
+  });
+}
+
+async function soloGuardar() {
+  macros[currentMacro].nombre = document.getElementById('editorName').value.trim().substring(0,13);
+  saveMacros();
+  isDirty = false;
+  showToast('Guardado ✓');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── BACKUP ───────────────────────────────────────────────────
+function exportar() {
+  let txt = '# ZAPPER PRO MACROS BACKUP\n';
+  txt += '# ' + new Date().toLocaleString() + '\n\n';
+  macros.forEach((m, i) => {
+    txt += `MACRO ${i.toString().padStart(2,'0')} ${m.nombre}\n`;
+    m.freqs.forEach((f, j) => {
+      txt += `  ${j.toString().padStart(2,'0')} ${f}\n`;
+    });
+    txt += '\n';
+  });
+  const blob = new Blob([txt], {type: 'text/plain'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'zapper_macros_' + Date.now() + '.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exportado ✓');
+}
+
+function importar() {
+  const txt = document.getElementById('importArea').value.trim();
+  if (!txt) { showToast('Pegá el backup primero'); return; }
+  try {
+    const lines = txt.split('\n');
+    let curIdx = -1;
+    lines.forEach(l => {
+      l = l.trim();
+      if (!l || l.startsWith('#')) return;
+      const mMacro = l.match(/^MACRO\s+(\d+)\s*(.*)/);
+      if (mMacro) {
+        curIdx = parseInt(mMacro[1]);
+        if (curIdx >= 0 && curIdx < 20) {
+          macros[curIdx].nombre = mMacro[2].trim().substring(0,13);
+          macros[curIdx].freqs  = new Array(20).fill(0);
+        }
+        return;
+      }
+      const mFreq = l.match(/^(\d+)\s+(\d+)/);
+      if (mFreq && curIdx >= 0 && curIdx < 20) {
+        const pos = parseInt(mFreq[1]);
+        const f   = parseInt(mFreq[2]);
+        if (pos >= 0 && pos < 20) macros[curIdx].freqs[pos] = f;
+      }
+    });
+    saveMacros();
+    document.getElementById('importArea').value = '';
+    showToast('Importado ✓');
+  } catch(e) {
+    showToast('Error en formato');
+  }
+}
+
+// ─── TOAST ────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ─── ENTER en modal ───────────────────────────────────────────
+document.getElementById('modalFreqInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmarFreq();
+  if (e.key === 'Escape') cerrarModal();
+});
+
+// ─── ARRANCAR ─────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
